@@ -423,7 +423,7 @@ extension MarkdownStyler {
         case .italic: traits.insert(.italic)
         case .boldItalic: traits.formUnion([.bold, .italic])
         }
-        return NSFont(descriptor: baseDescriptor.withSymbolicTraits(traits), size: pointSize) ?? current
+        return NSFont(descriptor: baseDescriptor.withSymbolicTraits(traits), size: pointSize).map(MarkdownFontResolver.derived) ?? current
     }
 
     /// Walk the inline AST into marker-stripped runs; LaTeX as attachments, links/embeds emitted raw.

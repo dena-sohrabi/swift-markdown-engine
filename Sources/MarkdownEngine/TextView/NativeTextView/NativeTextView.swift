@@ -48,6 +48,10 @@ final class NativeTextView: NSTextView {
 
     // MARK: Editor wiring
     var onPasteImage: ((NSPasteboard) -> String?)?
+    /// Optional embedder action for a task's hover-only discussion button.
+    var onTaskThreadClick: ((NSRange) -> Void)?
+    var taskThreadButton: NSButton?
+    var hoveredTaskRange: NSRange?
     weak var layoutBridge: LayoutBridge?
     var baseFont: NSFont = NSFont.systemFont(ofSize: NSFont.systemFontSize)
 

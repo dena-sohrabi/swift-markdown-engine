@@ -33,7 +33,7 @@ enum MarkdownASTStyler {
         precomputedBlocks: [Block]? = nil,
         configuration: MarkdownEditorConfiguration = .default
     ) -> [StyledRange] {
-        let baseFont = NSFont(name: fontName, size: fontSize) ?? .systemFont(ofSize: fontSize)
+        let baseFont = MarkdownFontResolver.font(fontName, fontSize) ?? .systemFont(ofSize: fontSize)
         let baseLineHeight = ceil(baseFont.ascender - baseFont.descender + baseFont.leading)
         let baseParagraphSpacing = ceil(baseLineHeight * configuration.paragraph.spacingFactor)
         let codeFontSize = round(fontSize * configuration.codeBlock.fontSizeScale)
@@ -64,7 +64,7 @@ enum MarkdownASTStyler {
             codeFont: codeFont,
             codeBackground: configuration.services.syntaxHighlighter.backgroundColor(),
             codeParagraphStyle: codePara,
-            inlineMarkerFont: NSFont(name: fontName, size: hiddenSize) ?? .systemFont(ofSize: hiddenSize),
+            inlineMarkerFont: MarkdownFontResolver.font(fontName, hiddenSize) ?? .systemFont(ofSize: hiddenSize),
             caret: caretLocation,
             selection: selection,
             config: configuration,
@@ -563,6 +563,17 @@ enum MarkdownASTStyler {
                       !isInCode(match.range, codeRanges),
                       !isInCode(match.range, linkRanges) else { return }
                 attrs.append((match.range, [.link: url]))
+                if ctx.config.link.wrapsBareURLsByCharacter {
+                    let paragraphRange = ctx.ns.paragraphRange(for: match.range)
+                    let existing = attrs.reversed().first { range, values in
+                        NSIntersectionRange(range, paragraphRange).length > 0 && values[.paragraphStyle] != nil
+                    }?.1[.paragraphStyle] as? NSParagraphStyle
+                    let paragraph = existing?.mutableCopy() as? NSMutableParagraphStyle
+                        ?? TextStylingService.makeBaseFontAndStyle(fontName: ctx.fontName,
+                            fontSize: ctx.baseFont.pointSize, configuration: ctx.config).style
+                    paragraph.lineBreakMode = .byCharWrapping
+                    attrs.append((paragraphRange, [.paragraphStyle: paragraph]))
+                }
             }
         }
     }
@@ -667,7 +678,7 @@ enum MarkdownASTStyler {
 
         case .heading(let level, let range, let markers, let inlines):
             let multiplier = ctx.config.headings.fontMultiplier(for: level)
-            let headingBase = NSFont(name: ctx.fontName, size: ctx.baseFont.pointSize * multiplier)
+            let headingBase = MarkdownFontResolver.font(ctx.fontName, ctx.baseFont.pointSize * multiplier)
                 ?? .systemFont(ofSize: ctx.baseFont.pointSize * multiplier)
             let headingFont = adding(.bold, to: headingBase)
             let lineHeight = ceil(headingFont.ascender - headingFont.descender + headingFont.leading) + 1
@@ -1026,7 +1037,7 @@ enum MarkdownASTStyler {
 
     private static func adding(_ extra: NSFontDescriptor.SymbolicTraits, to font: NSFont) -> NSFont {
         let merged = font.fontDescriptor.symbolicTraits.union(extra)
-        return NSFont(descriptor: font.fontDescriptor.withSymbolicTraits(merged), size: font.pointSize) ?? font
+        return NSFont(descriptor: font.fontDescriptor.withSymbolicTraits(merged), size: font.pointSize).map(MarkdownFontResolver.derived) ?? font
     }
 
     private static func content(of markers: [NSRange]) -> NSRange {

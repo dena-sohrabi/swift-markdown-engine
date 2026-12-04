@@ -12,12 +12,16 @@ import AppKit
 extension NativeTextView {
 
     override func mouseMoved(with event: NSEvent) {
+        updateTaskThreadHover(event)
         if isInCursorExclusionZone(event) {
             // Editable+excluded = a panel over the editor (#81): own the arrow.
             // Read-only+excluded = a full-window overlay (search/transfer) owns
             // the cursor; stay silent — our tracking areas fire beneath it and
             // any set here fights the overlay's cursor (flicker).
             if isEditable { NSCursor.arrow.set() }
+        } else if isEditable, isOverTaskThreadButton(event) {
+            // NSTextView otherwise restores its I-beam even over its child control.
+            NSCursor.pointingHand.set()
         } else if isEditable, isOverTaskCheckboxBox(event) {
             // The box is a clickable control, not text. super sets the I-beam
             // on every move, so setting the arrow after it flickers — skip
@@ -37,8 +41,11 @@ extension NativeTextView {
     }
 
     override func mouseEntered(with event: NSEvent) {
+        updateTaskThreadHover(event)
         if isInCursorExclusionZone(event) {
             if isEditable { NSCursor.arrow.set() }
+        } else if isEditable, isOverTaskThreadButton(event) {
+            NSCursor.pointingHand.set()
         } else if isEditable, isOverTaskCheckboxBox(event) {
             NSCursor.arrow.set()
         } else if isEditable, isOverWideTableOverlay(event) {
@@ -48,6 +55,16 @@ extension NativeTextView {
             applyReadOnlyCursor(for: event)
             applyInvertedIBeamIfNeeded(for: event)
         }
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        hideTaskThreadButton()
+        super.mouseExited(with: event)
+    }
+
+    private func isOverTaskThreadButton(_ event: NSEvent) -> Bool {
+        guard let button = taskThreadButton, !button.isHidden else { return false }
+        return button.frame.contains(convert(event.locationInWindow, from: nil))
     }
 
     /// True when the pointer is over a wide-table overlay's HORIZONTAL

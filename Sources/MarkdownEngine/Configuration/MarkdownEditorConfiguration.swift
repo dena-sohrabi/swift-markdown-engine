@@ -577,6 +577,9 @@ public struct BlockquoteStyle: Sendable {
 
 /// Foreground alpha values applied to link content in different states.
 public struct LinkStyle: Sendable {
+    /// Fill the line before wrapping bare URLs, rather than breaking early at
+    /// URL punctuation. Applies to paragraphs containing detected bare URLs.
+    public var wrapsBareURLsByCharacter: Bool = false
     /// Foreground alpha for the visible label of an active markdown link.
     public var activeLinkAlpha: CGFloat
     /// Foreground alpha applied to "incomplete" link content (e.g. `[text]`

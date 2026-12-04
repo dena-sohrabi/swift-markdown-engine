@@ -303,7 +303,7 @@ enum MarkdownStyler {
         let codeTokens = classified?.code ?? tokens.filter {
             $0.kind == .codeBlock || $0.kind == .inlineCode
         }
-        let baseFont = NSFont(name: fontName, size: fontSize)
+        let baseFont = MarkdownFontResolver.font(fontName, fontSize)
             ?? NSFont.systemFont(ofSize: fontSize)
         let baseDefaultLineHeight = ceil(
             layoutBridge?.defaultLineHeight(for: baseFont)
@@ -320,7 +320,7 @@ enum MarkdownStyler {
             baseDefaultLineHeight: baseDefaultLineHeight,
             codeBackgroundColor: configuration.services.syntaxHighlighter
                 .backgroundColor(),
-            latexMarkerFont: NSFont(name: fontName, size: hiddenMarkerSize)
+            latexMarkerFont: MarkdownFontResolver.font(fontName, hiddenMarkerSize)
                 ?? NSFont.systemFont(ofSize: hiddenMarkerSize),
             configuration: configuration,
             wikiLinkIDProvider: wikiLinkIDProvider,
